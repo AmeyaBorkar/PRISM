@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prism</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg: #f7f7f8;
+  --surface: #ffffff;
+  --surface-2: #f0f0f1;
+  --border: #e5e5e6;
+  --text: #1a1a1b;
+  --text-2: #6b6b6e;
+  --text-3: #9b9ba0;
+  --accent: #2563eb;
+  --accent-soft: #eff6ff;
+  --green: #16a34a;
+  --green-soft: #f0fdf4;
+  --red: #dc2626;
+  --red-soft: #fef2f2;
+  --yellow: #ca8a04;
+  --yellow-soft: #fefce8;
+  --tool-bg: #f8f9fb;
+  --tool-border: #e2e4e9;
+  --thinking-bg: #fefce8;
+  --thinking-border: #fde68a;
+  --radius: 12px;
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif;
+  --mono: 'SF Mono', 'Cascadia Code', 'Consolas', monospace;
+}
+
+html.dark {
+  --bg: #0d0d0d;
+  --surface: #1a1a1a;
+  --surface-2: #2a2a2a;
+  --border: #333333;
+  --text: #ececec;
+  --text-2: #a0a0a0;
+  --text-3: #6b6b6b;
+  --accent: #3b82f6;
+  --accent-soft: #1e3a5f;
+  --green: #22c55e;
+  --green-soft: #14332a;
+  --red: #ef4444;
+  --red-soft: #3b1515;
+  --yellow: #eab308;
+  --yellow-soft: #332b0a;
+  --tool-bg: #1f1f1f;
+  --tool-border: #333333;
+  --thinking-bg: #2a2510;
+  --thinking-border: #5c4d0b;
+}
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  transition: background 0.3s, color 0.3s;
+}
+
+/* Header */
+.header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  transition: background 0.3s;
+}
+.header svg { width: 28px; height: 28px; color: var(--accent); }
+.header h1 { font-size: 18px; font-weight: 600; }
+.header span { font-size: 13px; color: var(--text-3); flex: 1; }
+
+/* Theme toggle */
+.theme-toggle {
+  width: 40px; height: 22px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  cursor: pointer;
+  position: relative;
+  transition: background 0.3s;
+  flex-shrink: 0;
+}
+.theme-toggle::after {
+  content: '';
+  position: absolute;
+  top: 2px; left: 2px;
+  width: 16px; height: 16px;
+  background: var(--accent);
+  border-radius: 50%;
+  transition: transform 0.3s;
+}
+html.dark .theme-toggle::after { transform: translateX(18px); }
+.theme-label { font-size: 18px; flex-shrink: 0; cursor: pointer; user-select: none; }
+
+/* Chat area */
+.chat-container {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+  scroll-behavior: smooth;
+}
+.chat-inner {
+  max-width: 820px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Welcome */
+.welcome {
+  text-align: center;
+  padding: 80px 20px;
+  color: var(--text-2);
+}
+.welcome h2 { font-size: 28px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+.welcome p { font-size: 15px; max-width: 480px; margin: 0 auto; line-height: 1.6; }
+.welcome .examples { display: flex; gap: 10px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+.welcome .example-btn {
+  padding: 8px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  font-size: 14px;
+  color: var(--text-2);
+  cursor: pointer;
+  font-family: var(--font);
+  transition: border-color 0.2s, color 0.2s;
+}
+.welcome .example-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+/* Messages */
+.msg { display: flex; gap: 12px; animation: fadeIn 0.3s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+.msg-icon {
+  width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 600;
+}
+.msg.user .msg-icon { background: var(--accent); color: white; }
+.msg.agent .msg-icon { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+
+.msg-body { flex: 1; min-width: 0; }
+.msg-label { font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text-2); }
+.msg-content { font-size: 15px; line-height: 1.7; color: var(--text); }
+
+/* Tool calls */
+.tool-block {
+  background: var(--tool-bg);
+  border: 1px solid var(--tool-border);
+  border-radius: 8px;
+  margin: 6px 0;
+  overflow: hidden;
+  font-size: 14px;
+  transition: background 0.3s;
+}
+.tool-header {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 14px;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.15s;
+}
+.tool-header:hover { background: var(--surface-2); }
+.tool-chevron {
+  width: 16px; height: 16px;
+  transition: transform 0.2s;
+  color: var(--text-3);
+}
+.tool-block.open .tool-chevron { transform: rotate(90deg); }
+.tool-icon { font-size: 15px; }
+.tool-name { font-weight: 600; color: var(--text); }
+.tool-params { color: var(--text-3); font-size: 13px; font-family: var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tool-status { margin-left: auto; width: 18px; height: 18px; flex-shrink: 0; }
+.tool-spinner {
+  width: 18px; height: 18px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.tool-check { color: var(--green); }
+
+.tool-result {
+  display: none;
+  padding: 0 14px 12px;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-2);
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 300px;
+  overflow-y: auto;
+}
+.tool-block.open .tool-result { display: block; }
+
+/* Thinking */
+.thinking-block {
+  background: var(--thinking-bg);
+  border: 1px solid var(--thinking-border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin: 6px 0;
+  font-size: 14px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  line-height: 1.6;
+  transition: background 0.3s;
+}
+.thinking-block .icon { flex-shrink: 0; font-size: 16px; color: var(--yellow); }
+.thinking-block .text { color: var(--text-2); }
+
+/* Status pill */
+.status-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  font-size: 13px;
+  color: var(--text-2);
+  animation: fadeIn 0.2s ease;
+  transition: background 0.3s;
+}
+.status-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--accent);
+  animation: pulse 1.5s infinite;
+}
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+/* Report */
+.report-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px;
+  margin: 8px 0;
+  animation: fadeIn 0.4s ease;
+  transition: background 0.3s;
+}
+.report-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+.report-badge.bullish { background: var(--green-soft); color: var(--green); }
+.report-badge.bearish { background: var(--red-soft); color: var(--red); }
+.report-badge.neutral { background: var(--yellow-soft); color: var(--yellow); }
+
+.report-body h1 { font-size: 20px; margin: 20px 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.report-body h2 { font-size: 17px; margin: 18px 0 8px; color: var(--text); }
+.report-body h3 { font-size: 15px; margin: 14px 0 6px; color: var(--text-2); }
+.report-body p { margin: 6px 0; line-height: 1.7; }
+.report-body ul, .report-body ol { margin: 6px 0 6px 20px; }
+.report-body li { margin: 3px 0; line-height: 1.6; }
+.report-body strong { font-weight: 600; }
+.report-body table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 14px; }
+.report-body th, .report-body td { padding: 8px 12px; text-align: left; border: 1px solid var(--border); }
+.report-body th { background: var(--surface-2); font-weight: 600; }
+.report-body hr { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+.report-body code { background: var(--surface-2); padding: 2px 6px; border-radius: 4px; font-family: var(--mono); font-size: 13px; }
+
+.report-meta {
+  margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border);
+  font-size: 13px; color: var(--text-3);
+  display: flex; gap: 16px; flex-wrap: wrap;
+}
+
+/* Input area */
+.input-area {
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 16px 24px;
+  flex-shrink: 0;
+  transition: background 0.3s;
+}
+.input-inner {
+  max-width: 820px;
+  margin: 0 auto;
+  display: flex;
+  gap: 10px;
+}
+.input-field {
+  flex: 1;
+  padding: 12px 18px;
+  font-size: 15px;
+  font-family: var(--font);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  outline: none;
+  background: var(--bg);
+  color: var(--text);
+  transition: border-color 0.2s, background 0.3s, color 0.3s;
+}
+.input-field:focus { border-color: var(--accent); }
+.input-field::placeholder { color: var(--text-3); }
+.input-field:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.send-btn {
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  border: none;
+  background: var(--accent);
+  color: white;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: opacity 0.2s;
+  flex-shrink: 0;
+}
+.send-btn:hover { opacity: 0.85; }
+.send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.send-btn svg { width: 20px; height: 20px; }
+
+.footer-note {
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-3);
+  margin-top: 8px;
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+  <h1>Prism</h1>
+  <span>AI-powered equity research</span>
+  <span class="theme-label" id="themeIcon" onclick="toggleTheme()" title="Toggle dark mode">&#x2600;&#xFE0F;</span>
+  <div class="theme-toggle" onclick="toggleTheme()" title="Toggle dark mode"></div>
+</div>
+
+<div class="chat-container" id="chatContainer">
+  <div class="chat-inner" id="chatInner">
+    <div class="welcome" id="welcome">
+      <h2>Stock Analysis Agent</h2>
+      <p>Enter a company name or ticker. The AI agent will dynamically research it — checking prices, news, reading articles, financials, technicals, and ML models.</p>
+      <div class="examples">
+        <button class="example-btn" onclick="quickAnalyze('Apple')">Apple</button>
+        <button class="example-btn" onclick="quickAnalyze('Tesla')">Tesla</button>
+        <button class="example-btn" onclick="quickAnalyze('NVIDIA')">NVIDIA</button>
+        <button class="example-btn" onclick="quickAnalyze('Microsoft')">Microsoft</button>
+        <button class="example-btn" onclick="quickAnalyze('Google')">Google</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="input-area">
+  <div class="input-inner">
+    <input type="text" class="input-field" id="input" placeholder="Enter a company name or ticker (e.g., Apple, TSLA, MSFT)" autocomplete="off">
+    <button class="send-btn" id="sendBtn" title="Analyze">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13"/><path d="M22 2L15 22L11 13L2 9L22 2Z"/></svg>
+    </button>
+  </div>
+  <p class="footer-note">AI-generated analysis for informational purposes only. Not financial advice.</p>
+</div>
+
+<script>
+/* ---- Theme ---- */
+function toggleTheme() {
+  const isDark = document.documentElement.classList.toggle('dark');
+  localStorage.setItem('theme', isDark ? 'dark' : 'light');
+  document.getElementById('themeIcon').textContent = isDark ? '\u{1F319}' : '\u{2600}\u{FE0F}';
+}
+(function initTheme() {
+  const saved = localStorage.getItem('theme');
+  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  if (saved === 'dark' || (!saved && prefersDark)) {
+    document.documentElement.classList.add('dark');
+    document.getElementById('themeIcon').textContent = '\u{1F319}';
+  }
+})();
+
+/* ---- Chat ---- */
+const chatInner = document.getElementById('chatInner');
+const chatContainer = document.getElementById('chatContainer');
+const input = document.getElementById('input');
+const sendBtn = document.getElementById('sendBtn');
+const welcome = document.getElementById('welcome');
+
+let isRunning = false;
+let currentToolBlocks = {};
+let toolCounter = 0;
+
+function scrollBottom() {
+  requestAnimationFrame(() => chatContainer.scrollTop = chatContainer.scrollHeight);
+}
+
+function quickAnalyze(company) {
+  if (isRunning) return;
+  input.value = company;
+  sendBtn.click();
+}
+
+function addMessage(role, content) {
+  if (welcome) welcome.style.display = 'none';
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  const icon = role === 'user' ? 'Y' : 'AI';
+  div.innerHTML = `
+    <div class="msg-icon">${icon}</div>
+    <div class="msg-body">
+      <div class="msg-label">${role === 'user' ? 'You' : 'Agent'}</div>
+      <div class="msg-content">${content}</div>
+    </div>`;
+  chatInner.appendChild(div);
+  scrollBottom();
+}
+
+function addStatus(text) {
+  const div = document.createElement('div');
+  div.className = 'msg agent';
+  div.id = 'currentStatus';
+  div.innerHTML = `
+    <div class="msg-icon">AI</div>
+    <div class="msg-body">
+      <div class="status-pill"><div class="status-dot"></div>${esc(text)}</div>
+    </div>`;
+  chatInner.appendChild(div);
+  scrollBottom();
+}
+
+function updateStatus(text) {
+  const el = document.getElementById('currentStatus');
+  if (el) el.querySelector('.status-pill').innerHTML = `<div class="status-dot"></div>${esc(text)}`;
+  else addStatus(text);
+}
+
+function removeStatus() {
+  const el = document.getElementById('currentStatus');
+  if (el) el.remove();
+}
+
+function addThinking(text) {
+  const div = document.createElement('div');
+  div.className = 'msg agent';
+  div.innerHTML = `
+    <div class="msg-icon">AI</div>
+    <div class="msg-body">
+      <div class="thinking-block">
+        <span class="icon">&#x1f4ad;</span>
+        <span class="text">${esc(text)}</span>
+      </div>
+    </div>`;
+  chatInner.appendChild(div);
+  scrollBottom();
+}
+
+function addToolCall(name, params, id) {
+  const paramStr = Object.entries(params)
+    .map(([k,v]) => `${k}=${typeof v==='string'&&v.length>30?v.slice(0,30)+'...':v}`)
+    .join(', ');
+  const div = document.createElement('div');
+  div.className = 'msg agent';
+  div.innerHTML = `
+    <div class="msg-icon">AI</div>
+    <div class="msg-body">
+      <div class="tool-block" id="tool-${id}">
+        <div class="tool-header" onclick="this.parentElement.classList.toggle('open')">
+          <svg class="tool-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+          <span class="tool-icon">&#x1f527;</span>
+          <span class="tool-name">${esc(name)}</span>
+          <span class="tool-params">${esc(paramStr)}</span>
+          <div class="tool-status"><div class="tool-spinner"></div></div>
+        </div>
+        <div class="tool-result"></div>
+      </div>
+    </div>`;
+  chatInner.appendChild(div);
+  scrollBottom();
+}
+
+function completeToolCall(id, result) {
+  const block = document.getElementById(`tool-${id}`);
+  if (!block) return;
+  block.querySelector('.tool-status').innerHTML = '<svg class="tool-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>';
+  block.querySelector('.tool-result').textContent = result;
+}
+
+function addReport(data) {
+  const outlook = data.outlook || 'neutral';
+  const div = document.createElement('div');
+  div.className = 'msg agent';
+  div.innerHTML = `
+    <div class="msg-icon">AI</div>
+    <div class="msg-body">
+      <div class="report-card">
+        <div class="report-badge ${outlook}">
+          ${outlook==='bullish'?'&#x2191;':outlook==='bearish'?'&#x2193;':'&#x2194;'}
+          ${outlook.toUpperCase()} &middot; ${(data.confidence||'low').toUpperCase()} CONFIDENCE
+        </div>
+        <div class="report-body">${md(data.markdown||'')}</div>
+        <div class="report-meta">
+          <span>${data.ticker||''} &middot; ${data.company_name||''}</span>
+          <span>${data.iterations||0} iterations</span>
+          <span>${data.tool_calls||0} tool calls</span>
+        </div>
+      </div>
+    </div>`;
+  chatInner.appendChild(div);
+  scrollBottom();
+}
+
+function addError(text) {
+  const div = document.createElement('div');
+  div.className = 'msg agent';
+  div.innerHTML = `
+    <div class="msg-icon" style="background:var(--red-soft);color:var(--red);border:1px solid var(--red)">!</div>
+    <div class="msg-body">
+      <div class="msg-label" style="color:var(--red)">Error</div>
+      <div class="msg-content" style="color:var(--red)">${esc(text)}</div>
+    </div>`;
+  chatInner.appendChild(div);
+  scrollBottom();
+}
+
+function esc(s) { const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+
+function md(raw) {
+  let h = esc(raw);
+  h = h.replace(/^### (.+)$/gm, '<h3>$1</h3>');
+  h = h.replace(/^## (.+)$/gm, '<h2>$1</h2>');
+  h = h.replace(/^# (.+)$/gm, '<h1>$1</h1>');
+  h = h.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  h = h.replace(/\*(.+?)\*/g, '<em>$1</em>');
+  h = h.replace(/^- (.+)$/gm, '<li>$1</li>');
+  h = h.replace(/(<li>.*<\/li>\n?)+/g, '<ul>$&</ul>');
+  h = h.replace(/\|(.+)\|\n\|[-| ]+\|\n((\|.+\|\n?)+)/g, (m, hdr, body) => {
+    const ths = hdr.split('|').filter(c=>c.trim()).map(c=>`<th>${c.trim()}</th>`).join('');
+    const rows = body.trim().split('\n').map(r => {
+      const tds = r.split('|').filter(c=>c.trim()).map(c=>`<td>${c.trim()}</td>`).join('');
+      return `<tr>${tds}</tr>`;
+    }).join('');
+    return `<table><thead><tr>${ths}</tr></thead><tbody>${rows}</tbody></table>`;
+  });
+  h = h.replace(/^---+$/gm, '<hr>');
+  h = h.replace(/\n\n/g, '</p><p>');
+  h = '<p>' + h + '</p>';
+  h = h.replace(/<p><(h[123]|ul|table|hr)/g, '<$1');
+  h = h.replace(/<\/(h[123]|ul|table)><\/p>/g, '</$1>');
+  return h;
+}
+
+/* ---- SSE Stream ---- */
+async function runAnalysis(company) {
+  if (isRunning) return;
+  isRunning = true;
+  input.disabled = true;
+  sendBtn.disabled = true;
+  toolCounter = 0;
+  currentToolBlocks = {};
+
+  addMessage('user', esc(company));
+  addStatus('Connecting to agent...');
+
+  try {
+    const resp = await fetch(`/api/analyze?company=${encodeURIComponent(company)}`);
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        try { handleEvent(JSON.parse(line.slice(6))); } catch(e) {}
+      }
+    }
+  } catch (e) {
+    addError('Connection failed: ' + e.message);
+  }
+
+  removeStatus();
+  isRunning = false;
+  input.disabled = false;
+  sendBtn.disabled = false;
+  input.focus();
+}
+
+function handleEvent(ev) {
+  switch (ev.type) {
+    case 'status':
+      updateStatus(ev.data.message || ''); break;
+    case 'thinking':
+      addThinking(ev.data.text || ''); break;
+    case 'tool_start': {
+      const id = ++toolCounter;
+      currentToolBlocks[ev.data.name + '_' + id] = id;
+      currentToolBlocks['_latest_' + ev.data.name] = id;
+      addToolCall(ev.data.name, ev.data.input || {}, id);
+      updateStatus(`Running ${ev.data.name}...`);
+      break;
+    }
+    case 'tool_end': {
+      const id = currentToolBlocks['_latest_' + ev.data.name];
+      if (id) completeToolCall(id, ev.data.result || '');
+      break;
+    }
+    case 'report':
+      removeStatus(); addReport(ev.data); break;
+    case 'error':
+      addError(ev.data.message || 'Unknown error'); break;
+    case 'done':
+      removeStatus(); break;
+  }
+}
+
+/* ---- Input handlers ---- */
+sendBtn.addEventListener('click', () => {
+  const v = input.value.trim();
+  if (v) { input.value = ''; runAnalysis(v); }
+});
+input.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendBtn.click(); }
+});
+input.focus();
+</script>
+</body>
+</html>
