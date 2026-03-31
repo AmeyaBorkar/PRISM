@@ -1,0 +1,36 @@
+# Prism — Data Source Registry
+# Each source maps to a Python class path. Set enabled: false to disable.
+# Sources requiring API keys are auto-skipped if the key is not set.
+
+sources:
+  price_history:
+    enabled: true
+    class: "prism.data.sources.price_history.YFinancePriceSource"
+    priority: 1  # Critical — pipeline fails without this
+    description: "Historical stock prices via yfinance"
+
+  company_profile:
+    enabled: true
+    class: "prism.data.sources.company_profile.CompanyProfileSource"
+    priority: 2
+    description: "Company info from yfinance + website scraping"
+
+  news_free:
+    enabled: true
+    class: "prism.data.sources.news_free.FreeNewsSource"
+    priority: 2
+    description: "News from RSS feeds and web search"
+
+  news_premium:
+    enabled: true
+    class: "prism.data.sources.news_premium.NewsAPISource"
+    priority: 3
+    requires_key: "newsapi_key"
+    description: "Premium news via NewsAPI.org"
+
+  financial_data:
+    enabled: true
+    class: "prism.data.sources.financial_data.AlphaVantageSource"
+    priority: 3
+    requires_key: "alpha_vantage_key"
+    description: "Financial statements via Alpha Vantage"

@@ -1,0 +1,12 @@
+# Prism — Claude Agent Configuration
+#
+# The system_prompt below is prepended to the agent's built-in instructions.
+# Use it to customize the agent's persona or add domain-specific guidance.
+# Leave empty to use the default analyst persona.
+
+system_prompt: ""
+
+# The analysis_request_template is no longer used in agentic mode
+# (the agent constructs its own research flow via tool calls).
+# Kept here for reference / future static-mode fallback.
+analysis_request_template: ""

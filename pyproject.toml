@@ -1,0 +1,88 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "prism"
+version = "0.1.0"
+description = "AI-powered stock prediction system that analyzes stocks like a human analyst"
+requires-python = ">=3.11"
+dependencies = [
+    # CLI & Display
+    "typer>=0.9.0",
+    "rich>=13.0.0",
+
+    # Web (Phase 2)
+    "fastapi>=0.110.0",
+    "uvicorn>=0.27.0",
+
+    # AI Agent (OpenAI-compatible for Cerebras, or Anthropic)
+    "openai>=1.0.0",
+    "anthropic>=0.40.0",
+
+    # Configuration
+    "pydantic>=2.5.0",
+    "pydantic-settings>=2.1.0",
+    "pyyaml>=6.0",
+    "python-dotenv>=1.0.0",
+
+    # HTTP & Scraping & Search
+    "httpx>=0.27.0",
+    "beautifulsoup4>=4.12.0",
+    "trafilatura>=1.6.0",
+    "feedparser>=6.0.0",
+    "duckduckgo-search>=6.0.0",
+
+    # Stock Data
+    "yfinance>=0.2.30",
+
+    # Data Science
+    "pandas>=2.1.0",
+    "numpy>=1.26.0",
+    "scikit-learn>=1.4.0",
+
+    # ML Models
+    "tensorflow>=2.15.0",
+    "xgboost>=2.0.0",
+    "prophet>=1.1.5",
+    "statsmodels>=0.14.0",
+
+    # Technical Analysis
+    "ta>=0.11.0",
+
+    # Sentiment
+    "vaderSentiment>=3.3.2",
+
+    # Visualization
+    "matplotlib>=3.8.0",
+    "plotly>=5.18.0",
+
+    # Templating & Reports
+    "jinja2>=3.1.0",
+]
+
+[project.optional-dependencies]
+premium = [
+    "newsapi-python>=0.2.7",
+    "alpha-vantage>=2.3.1",
+]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.0",
+    "pytest-cov>=4.1.0",
+    "ruff>=0.2.0",
+]
+
+[project.scripts]
+prism = "prism.cli.app:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/prism"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

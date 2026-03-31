@@ -1,0 +1,66 @@
+# Prism — ML Model Configuration
+
+ensemble:
+  method: "weighted_average"  # "voting", "weighted_average", "stacking"
+  weights:
+    lstm: 0.30
+    xgboost: 0.30
+    prophet: 0.25
+    arima: 0.15
+
+models:
+  lstm:
+    enabled: true
+    lookback_window: 60
+    epochs: 50
+    batch_size: 32
+    units: [64, 32]
+    dropout: 0.2
+    learning_rate: 0.001
+
+  xgboost:
+    enabled: true
+    n_estimators: 200
+    max_depth: 6
+    learning_rate: 0.1
+    features:
+      - close
+      - volume
+      - returns
+      - sma_20
+      - sma_50
+      - rsi_14
+      - macd
+      - volatility_20
+
+  prophet:
+    enabled: true
+    changepoint_prior_scale: 0.05
+    seasonality_mode: "multiplicative"
+    yearly_seasonality: true
+    weekly_seasonality: true
+
+  arima:
+    enabled: true
+    order: [5, 1, 0]
+    seasonal_order: [1, 1, 0, 5]
+
+preprocessing:
+  test_ratio: 0.2
+  scale_method: "minmax"  # "minmax" or "standard"
+  feature_columns:
+    - close
+    - volume
+    - returns
+    - log_returns
+    - sma_20
+    - sma_50
+    - sma_200
+    - rsi_14
+    - macd
+    - macd_signal
+    - bb_upper
+    - bb_lower
+    - volatility_20
+    - day_of_week
+    - month

@@ -1,0 +1,29 @@
+# Prism — Default Configuration
+
+app:
+  name: "Prism"
+  version: "0.1.0"
+  log_level: "INFO"
+
+cache:
+  enabled: true
+  base_dir: "cache"
+  price_ttl_hours: 1
+  news_ttl_hours: 4
+  profile_ttl_hours: 168  # 1 week
+  analysis_ttl_hours: 24
+  ml_ttl_hours: 24
+
+llm:
+  provider: "groq"  # "groq", "cerebras", "anthropic", "openai", "gemini"
+  model: "llama-3.3-70b-versatile"
+  max_tokens: 8000
+  base_url: "https://api.groq.com/openai/v1"
+
+data:
+  price_lookback_days: 365
+  news_lookback_days: 30
+  max_news_articles: 50
+
+prediction:
+  horizon_days: 30
