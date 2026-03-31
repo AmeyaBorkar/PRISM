@@ -37,3 +37,4 @@ Thumbs.db
 *.h5
 *.keras
 checkpoint
+__pycache__/
